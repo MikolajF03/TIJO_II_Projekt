@@ -22,6 +22,10 @@ import {
   listHivesByApiary,
   listInspectionsByHive,
 } from "./db/sqlite";
+import {
+  WeatherAlertList,
+  WeatherAlertSummary,
+} from "./components/WeatherAlertList";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 
@@ -35,9 +39,13 @@ interface WeatherReport {
   observed_at: string;
 }
 
+interface WeatherAlertReport extends WeatherAlertSummary {
+  weather: WeatherReport;
+}
+
 interface HiveNoteAnalysisResponse {
   summary: string;
-  risk_level: string;
+  risk_level: "low" | "medium" | "high";
   recommended_actions: string[];
   weather_impact: string;
 }
@@ -128,6 +136,8 @@ export default function App() {
   const [note, setNote] = useState("");
 
   const [weather, setWeather] = useState<WeatherReport | null>(null);
+  const [weatherAlerts, setWeatherAlerts] =
+    useState<WeatherAlertSummary | null>(null);
   const [analysis, setAnalysis] = useState<HiveNoteAnalysisResponse | null>(
     null
   );
@@ -162,15 +172,17 @@ export default function App() {
       }
       setIsLoadingWeather(true);
       try {
-        const url = `${API_BASE_URL}/weather?lat=${lat}&lon=${lon}`;
+        const url = `${API_BASE_URL}/weather/alerts?lat=${lat}&lon=${lon}`;
         const response = await fetch(url);
         if (!response.ok) {
           throw new Error(await extractApiError(response));
         }
-        const data: WeatherReport = await response.json();
-        setWeather(data);
+        const data: WeatherAlertReport = await response.json();
+        setWeather(data.weather);
+        setWeatherAlerts(data);
       } catch (error) {
         setWeather(null);
+        setWeatherAlerts(null);
         if (!silent) {
           setErrorMessage(
             error instanceof Error ? error.message : "Failed to fetch weather."
@@ -244,6 +256,7 @@ export default function App() {
     setLatitude(String(apiary.latitude));
     setLongitude(String(apiary.longitude));
     setWeather(null);
+    setWeatherAlerts(null);
     setAnalysis(null);
     await loadHivesForApiary(apiary.id);
     await fetchWeatherForCoords(apiary.latitude, apiary.longitude, true);
@@ -294,6 +307,7 @@ export default function App() {
     setSelectedApiaryId(created.id);
     setNewApiaryName("");
     setWeather(null);
+    setWeatherAlerts(null);
     await loadHivesForApiary(created.id);
     await fetchWeatherForCoords(created.latitude, created.longitude, true);
     setStatusMessage(`Created apiary "${created.name}".`);
@@ -701,7 +715,11 @@ export default function App() {
                     km/h · Rain {weather.precipitation_mm} mm
                   </Text>
                 </View>
-              ) : (
+              ) : null}
+              {weatherAlerts ? (
+                <WeatherAlertList summary={weatherAlerts} />
+              ) : null}
+              {weather ? null : (
                 <Text style={styles.hint}>
                   Weather not loaded yet (offline or backend unavailable).
                 </Text>

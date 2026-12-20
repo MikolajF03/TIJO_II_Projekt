@@ -1,11 +1,28 @@
-# Test your FastAPI endpoints
+# Manual requests for the running API (uvicorn main:app --reload)
 
-GET http://127.0.0.1:8000/
+GET http://127.0.0.1:8000/health
 Accept: application/json
 
 ###
 
-GET http://127.0.0.1:8000/hello/User
+GET http://127.0.0.1:8000/weather?lat=52.23&lon=21.01
 Accept: application/json
+
+###
+
+GET http://127.0.0.1:8000/weather/alerts?lat=52.23&lon=21.01
+Accept: application/json
+
+###
+
+POST http://127.0.0.1:8000/ai/analyze
+Content-Type: application/json
+
+{
+  "note": "Queen seen, brood healthy, stores low, bees calm.",
+  "temperature_c": 18.5,
+  "wind_speed_kmh": 12.0,
+  "precipitation_mm": 0.0
+}
 
 ###
