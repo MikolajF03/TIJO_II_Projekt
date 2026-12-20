@@ -1,4 +1,8 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
+
+RiskLevel = Literal["low", "medium", "high"]
 
 
 class AiProviderError(Exception):
@@ -14,6 +18,6 @@ class HiveNoteAnalysisRequest(BaseModel):
 
 class HiveNoteAnalysisResponse(BaseModel):
     summary: str
-    risk_level: str
+    risk_level: RiskLevel
     recommended_actions: list[str]
     weather_impact: str
